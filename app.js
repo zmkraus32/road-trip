@@ -339,7 +339,7 @@ $('here').addEventListener('click', () => {
     done(); const p = { la: g.coords.latitude, lo: g.coords.longitude }; let t = null, b = 30;
     for (const x of towns) { const d = dist(x, p); if (d < b) { b = d; t = x; } }
     setEnd('from', { ...p, id: 'here', n: t ? 'Near ' + t.n : 'My location' });
-  }, e => { done(); say(e.code === 1 ? "Location is turned off for this app. Type a start, or allow location in your phone's settings." : "Couldn't find your location. Try again outside, or type a start."); }, { timeout: 20000, maximumAge: 300000 });
+  }, e => { done(); say(e.code === 1 ? "Location is turned off for this app. Type a start, or allow location in your phone's settings." : "Couldn't find your location. Try again outside, or type a start."); }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 300000 });
 });
 $('stops').addEventListener('click', e => { const a = e.target.dataset.a, i = +e.target.closest('li')?.dataset.i; if (a === 'del') removeStop(trip.pts[i].id); if (a === 'up' && i > 1) { remember(); [trip.pts[i - 1], trip.pts[i]] = [trip.pts[i], trip.pts[i - 1]]; changed(); } });
 $('stops').addEventListener('change', e => { if (e.target.dataset.a === 'stay') { trip.pts[+e.target.closest('li').dataset.i].stay = +e.target.value; save(); } });
