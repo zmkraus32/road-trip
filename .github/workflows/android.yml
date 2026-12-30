@@ -1,0 +1,78 @@
+name: Android app
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'data/**', 'vendor/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs: { real: '${{ steps.sign.outputs.real }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - run: gradle --no-daemon assembleRelease lintRelease
+        working-directory: android
+        env: { BUILD_NUMBER: '${{ github.run_number }}' }
+      - name: Sign
+        id: sign
+        env: { SIGNING_KEY: '${{ secrets.SIGNING_KEY }}' }
+        run: |
+          android/sign.sh "$PWD/android/app/build/outputs/apk/release/app-release-unsigned.apk" "$PWD/road-trip.apk"
+          [ -n "$SIGNING_KEY" ] && echo real=yes >> "$GITHUB_OUTPUT" || echo "::warning::No SIGNING_KEY secret, so this build is for testing only and won't be released."
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: road-trip.apk }
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: app }
+      - name: Let the emulator use hardware speed
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python3 android/test.py
+      - name: Put the screens side by side
+        if: always()
+        run: |
+          pip install -q pillow && python3 - <<'PY'
+          import glob
+          from PIL import Image
+          im = [Image.open(f).convert('RGB') for f in sorted(glob.glob('shots/*.png'))]
+          im = [i.resize((360, i.height * 360 // i.width)) for i in im]
+          w = Image.new('RGB', (370 * len(im), max(i.height for i in im)), 'white')
+          for k, i in enumerate(im): w.paste(i, (370 * k, 0))
+          w.save('shots/screens.png')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots, path: shots }
+  release:
+    needs: [build, test]
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.real == 'yes'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: app }
+      - uses: actions/download-artifact@v4
+        with: { name: screenshots }
+      - run: |
+          gh release create "app-${{ github.run_number }}" road-trip.apk screens.png -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Road Trip for Android, build ${{ github.run_number }}" --notes "Open this page on an Android phone and tap road-trip.apk to install. Android 10 or newer."
+        env: { GH_TOKEN: '${{ github.token }}' }

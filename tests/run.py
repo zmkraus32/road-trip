@@ -59,6 +59,8 @@ with sync_playwright() as p:
     g.click('#tabs [data-v=plan]'); g.check('#round'); g.wait_for_timeout(600); g.click('#tabs [data-v=days]'); check('round trip ends at home', 'Arrive at Ambridge' in g.inner_text('#days'))
     g.evaluate("Object.defineProperty(navigator,'share',{value:o=>{window.shared=o.url;return Promise.resolve()}})"); g.click('#menuBtn'); g.click('[data-do=share]'); u = g.evaluate('shared')
     h = page(1280, 800, color_scheme='dark'); h.goto(u); h.reload(); h.wait_for_timeout(1500); check('shared link opens', '3 stops' in h.inner_text('#sum')); h.click('#tabs [data-v=find]'); shot(h, '7-desktop-dark')
+    k = page(400, 860, geolocation={'latitude': 40.59, 'longitude': -80.23}, permissions=['geolocation']); k.click('#here'); k.wait_for_timeout(500); check('uses my location', k.input_value('#from').startswith('Near '))
+    k.click('#tabs [data-v=days]'); check('back returns to Route, then leaves', k.evaluate('[roadBack(), roadBack()]') == [True, False])
     down['osrm'] = True; h.click('#tabs [data-v=plan]'); h.locator('#stops [data-a=del]').first.click(); h.wait_for_timeout(500); check('says when the route service is down', "isn't answering" in h.inner_text('#say')); down['osrm'] = False
     for w in (360, 1000):
         q = page(w, 740); check(f'no sideways scroll at {w}', q.evaluate("document.documentElement.scrollWidth<=innerWidth && document.getElementById('panel').scrollWidth<=document.getElementById('panel').clientWidth"))

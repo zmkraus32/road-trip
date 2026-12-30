@@ -331,6 +331,16 @@ $('grow').addEventListener('click', () => { const b = document.body.classList.to
 $('round').addEventListener('change', e => { remember(); trip.round = e.target.checked; if (!trip.round) { const d = trip.pts.find(p => p.dest); if (d) trip.pts = [...trip.pts.filter(p => p !== d), d]; } changed(true); });
 $('examples').innerHTML = EXAMPLES.map((x, i) => `<button type="button" data-i="${i}">${x[0]}</button>`).join('');
 $('examples').addEventListener('click', e => { const x = EXAMPLES[e.target.dataset?.i]; if (!x) return; const pt = (a, m) => ({ la: a[0], lo: a[1], n: a[2], id: 't' + a[2], cat: 'place', stay: 60, ...m }); trip.pts = [pt(x[1], { id: 'start' }), ...x.slice(3).map(a => pt(a)), pt(x[2], { dest: true })]; changed(true); });
+$('here').addEventListener('click', () => {
+  if (!navigator.geolocation) return say("This browser can't share a location. Type a start instead.");
+  $('here').disabled = true; $('here').textContent = 'Finding you…';
+  const done = () => { $('here').disabled = false; $('here').textContent = 'Use my location'; };
+  navigator.geolocation.getCurrentPosition(g => {
+    done(); const p = { la: g.coords.latitude, lo: g.coords.longitude }; let t = null, b = 30;
+    for (const x of towns) { const d = dist(x, p); if (d < b) { b = d; t = x; } }
+    setEnd('from', { ...p, id: 'here', n: t ? 'Near ' + t.n : 'My location' });
+  }, e => { done(); say(e.code === 1 ? "Location is turned off for this app. Type a start, or allow location in your phone's settings." : "Couldn't find your location. Try again outside, or type a start."); }, { timeout: 20000, maximumAge: 300000 });
+});
 $('stops').addEventListener('click', e => { const a = e.target.dataset.a, i = +e.target.closest('li')?.dataset.i; if (a === 'del') removeStop(trip.pts[i].id); if (a === 'up' && i > 1) { remember(); [trip.pts[i - 1], trip.pts[i]] = [trip.pts[i], trip.pts[i - 1]]; changed(); } });
 $('stops').addEventListener('change', e => { if (e.target.dataset.a === 'stay') { trip.pts[+e.target.closest('li').dataset.i].stay = +e.target.value; save(); } });
 $('tidy').addEventListener('click', shortest);
@@ -374,9 +384,10 @@ $('menu').addEventListener('click', async e => {
   if (d === 'share') {
     if (trip.pts.length < 2) return say('Set a start and destination first.');
     const url = location.href.split('#')[0] + '#t=' + b64(JSON.stringify({ n: trip.name, r: trip.round, h: trip.hours, d: trip.date, p: trip.pts.map(p => [p.n, +p.la.toFixed(5), +p.lo.toFixed(5), p.cat, p.stay, p.dest ? 1 : 0, p.id, p.s || '']) }));
-    try { if (navigator.share) await navigator.share({ title: nameOf(trip), url }); else { await navigator.clipboard.writeText(url); say('Link copied.'); } } catch (x) { if (x.name !== 'AbortError') say("Couldn't share the link from this browser."); }
+    try { if (window.RoadApp) RoadApp.share(nameOf(trip), url); else if (navigator.share) await navigator.share({ title: nameOf(trip), url }); else { await navigator.clipboard.writeText(url); say('Link copied.'); } } catch (x) { if (x.name !== 'AbortError') say("Couldn't share the link from this browser."); }
   }
-  if (d === 'backup') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'road-trip', trips, stamps })], { type: 'application/json' })); a.download = `road-trip-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); }
+  if (d === 'backup' && window.RoadApp) RoadApp.save(`road-trip-${today()}.json`, JSON.stringify({ app: 'road-trip', trips, stamps }));
+  else if (d === 'backup') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'road-trip', trips, stamps })], { type: 'application/json' })); a.download = `road-trip-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); }
   if (d === 'restore') $('file').click();
 });
 $('renameForm').addEventListener('submit', e => { e.preventDefault(); trip.name = $('renameTo').value.trim(); save(); closeMenu(); drawHead(); });
@@ -404,5 +415,7 @@ addEventListener('hashchange', openShared);
 
 draw(); if (!openShared() && trip.pts.length > 1) { if (trip.route) fit(); else reroute(true); }
 loadPlaces().catch(() => say("The list of places didn't load. Check your connection and reload."));
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// The Android app keeps its own copy of the page and calls roadBack for the back button.
+window.roadBack = () => { if (!$('menu').hidden) { closeMenu(); return true; } if (opts.length) { opts = []; drawSugg(); return true; } if (view !== 'plan') { show('plan'); return true; } return false; };
+if (!window.RoadApp && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }

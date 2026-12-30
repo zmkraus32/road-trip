@@ -2,7 +2,8 @@
 
 Plan a road trip with national park stamps, museums, landmarks, roadside oddities and scenic stops along the way. Free, with no account and nothing to install or build.
 
-Website, once GitHub Pages is on: https://zmkraus32.github.io/road-trip/
+- **Website:** https://zmkraus32.github.io/road-trip/
+- **Android app:** [download the latest build](https://github.com/zmkraus32/road-trip/releases/latest)
 
 - **Route:** start, destination, your stops, and an optional drive home.
 - **Find stops:** everything within 1 to 60 miles of the route, in driving order.
@@ -11,13 +12,17 @@ Website, once GitHub Pages is on: https://zmkraus32.github.io/road-trip/
 
 ## Your data
 
-Trips and stamps are saved in the browser (`road.*` in localStorage), not in this repo or on a server. **My trips > Back up** saves a file. A shared link carries the trip inside the link. To work out a route or look up an address, the places you enter are sent to the services below.
+Trips and stamps are saved in the browser (`road.*` in localStorage), not in this repo or on a server. **My trips > Back up** saves a file. A shared link carries the trip inside the link. To work out a route or look up an address, the places you enter, or your location if you choose to use it, are sent to the services below.
 
 ## How it's put together
 
 - `index.html`, `style.css` and `app.js` are the whole app. `sw.js` lets it open with no signal, including saved routes and map tiles already viewed.
 - `tools/build_data.py` rebuilds `data/` from the sources below. `tools/icons.txt` is the hand-written list of roadside, scenic and famous stops; edit it to add your own.
 - `tests/run.py` checks the app in Chrome: `pip install playwright`, then `python3 tests/run.py`.
+
+## Android app
+
+`android/` wraps the site in an app that opens with no signal. GitHub Actions builds it, tests it on an emulator and posts it under Releases. Changes to `index.html`, `app.js` and `style.css` reach the app without a new install, the second time it's opened. Changes to `data/` make a new release. Releases are signed with the private key in the `SIGNING_KEY` secret. Changing that key would stop updates from installing over the current app.
 
 ## Live services
 

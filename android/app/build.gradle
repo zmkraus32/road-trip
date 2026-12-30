@@ -1,0 +1,19 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+android {
+    namespace 'io.github.zmkraus32.roadtrip'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.zmkraus32.roadtrip'
+        minSdk 29
+        targetSdk 35
+        versionCode((System.getenv('BUILD_NUMBER') ?: '1') as int)
+        versionName "1.${System.getenv('BUILD_NUMBER') ?: '0'}"
+    }
+    // The release is left unsigned here. sign.sh signs it.
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+// Ship a copy of the site so the app opens with no signal.
+tasks.register('copyPage', Sync) { from('../..') { include 'index.html', 'app.js', 'style.css', 'icon.svg', 'icon-192.png', 'manifest.webmanifest', 'data/**', 'vendor/**' }; into 'src/main/assets/site' }
+preBuild.dependsOn 'copyPage'
