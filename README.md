@@ -1,0 +1,37 @@
+# Road trip planner
+
+Plan a road trip with national park stamps, museums, landmarks, roadside oddities and scenic stops along the way. Free, with no account and nothing to install or build.
+
+Website, once GitHub Pages is on: https://zmkraus32.github.io/road-trip/
+
+- **Route:** start, destination, your stops, and an optional drive home.
+- **Find stops:** everything within 1 to 60 miles of the route, in driving order.
+- **Days:** splits the trip by how long you want to drive each day, suggests overnight towns and opens each day in Google Maps.
+- **Stamps:** a checklist of 430 park sites by passport region.
+
+## Your data
+
+Trips and stamps are saved in the browser (`road.*` in localStorage), not in this repo or on a server. **My trips > Back up** saves a file. A shared link carries the trip inside the link. To work out a route or look up an address, the places you enter are sent to the services below.
+
+## How it's put together
+
+- `index.html`, `style.css` and `app.js` are the whole app. `sw.js` lets it open with no signal, including saved routes and map tiles already viewed.
+- `tools/build_data.py` rebuilds `data/` from the sources below. `tools/icons.txt` is the hand-written list of roadside, scenic and famous stops; edit it to add your own.
+- `tests/run.py` checks the app in Chrome: `pip install playwright`, then `python3 tests/run.py`.
+
+## Live services
+
+- Map: OpenStreetMap tiles. Campgrounds and viewpoints: OpenStreetMap through Overpass.
+- Routes: OSRM's public server, with FOSSGIS Valhalla as the backup. Address search: Photon by Komoot.
+
+These are free, shared services for light use. They can be slow or down, and they don't know about traffic or closures.
+
+## Where the data comes from
+
+- Park sites: National Park Service data, by way of [hstought/nps-map](https://github.com/hstought/nps-map) and [sriaiforge/junior-ranger-gis](https://github.com/sriaiforge/junior-ranger-gis) (fall 2026). Points for big parks and long trails were set by hand near a visitor center and are approximate. The list leaves out trails and heritage areas that have stamps but aren't park units. The National Capital region is approximate.
+- Museums: IMLS Museum Universe Data File, 2014, by way of [patrickmj/mud-data](https://github.com/patrickmj/mud-data), filtered and cleaned up by script. It is old, so some have closed or moved. "Well-known" means higher income on file, or a place in `icons.txt`.
+- Landmarks: National Historic Landmark names and locations from [Historypin/NPS-Historic-Landmarks](https://github.com/Historypin/NPS-Historic-Landmarks).
+- Towns: GeoNames (CC BY 4.0), by way of the all-the-cities npm package.
+- Map data © OpenStreetMap contributors (ODbL). Leaflet is BSD 2-Clause. Lettering is National Park (SIL Open Font License 1.1).
+
+Check hours, closures and stamp locations before you go. Not affiliated with the National Park Service or the Passport To Your National Parks program.

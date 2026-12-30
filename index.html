@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Road trip planner</title>
+<meta name="description" content="Plan a road trip with national park stamps, museums, landmarks and roadside stops along the way.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#00593b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="map" aria-label="Map"></div>
+<button id="grow" type="button" aria-pressed="false">Bigger map</button>
+<button id="area" type="button" hidden>Find campgrounds and views here</button>
+
+<main id="panel">
+  <header>
+    <div class="sign">
+      <button id="menuBtn" type="button" aria-expanded="false" aria-controls="menu">My trips</button>
+      <h1 id="tripName">New trip</h1>
+      <p id="sum">Where are you headed?</p>
+    </div>
+    <section id="menu" hidden>
+      <ul id="tripList"></ul>
+      <div class="row">
+        <button type="button" data-do="new">Start a new trip</button>
+        <button type="button" data-do="rename">Rename</button>
+        <button type="button" data-do="share">Share this trip</button>
+        <button type="button" data-do="backup">Back up</button>
+        <button type="button" data-do="restore">Restore</button>
+      </div>
+      <form id="renameForm" class="row" hidden><input id="renameTo" maxlength="60" aria-label="Trip name"><button>Save name</button></form>
+      <p class="small">Trips and stamps are saved on this device only.</p>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+    </section>
+  </header>
+
+  <section id="v-plan" class="view">
+    <h2>Route</h2>
+    <form id="ends" autocomplete="off">
+      <div class="field"><label for="from">Start</label><input id="from" type="text" placeholder="City, address or park" role="combobox" aria-expanded="false" aria-controls="sugg"></div>
+      <div class="field"><label for="to">Destination</label><input id="to" type="text" placeholder="City, address or park" role="combobox" aria-expanded="false" aria-controls="sugg"></div>
+      <ul id="sugg" role="listbox" hidden></ul>
+      <label class="check"><input id="round" type="checkbox"> Drive back home at the end</label>
+    </form>
+    <div id="try"><p>Or open an example:</p><div class="row" id="examples"></div></div>
+    <div id="stopsBox" hidden>
+      <h2>Your stops</h2>
+      <ol id="stops"></ol>
+      <div class="field"><label for="extra">Add any other place</label><input id="extra" type="text" placeholder="A friend's town, a restaurant, an address" role="combobox" aria-expanded="false" aria-controls="sugg"></div>
+      <div class="row"><button type="button" id="tidy">Put stops in the shortest order</button><button type="button" id="undo" hidden>Undo</button></div>
+    </div>
+  </section>
+
+  <section id="v-find" class="view" hidden>
+    <h2 id="findTitle">Along the way</h2>
+    <div id="cats" class="chips" role="group" aria-label="What to show"></div>
+    <div class="field slide"><label for="width">Up to <b id="widthOut">10</b> miles off the route</label><input id="width" type="range" min="1" max="60" value="10"></div>
+    <details class="opts"><summary>More filters</summary>
+      <label class="check"><input id="famous" type="checkbox" checked> Only well-known museums and landmarks</label>
+      <label class="check"><input id="hideGot" type="checkbox"> Hide stamps I already have</label>
+      <div class="field"><label for="mkind">Kind of museum</label><select id="mkind"></select></div>
+    </details>
+    <p id="findNote" class="small"></p>
+    <ul id="found"></ul>
+    <button type="button" id="more" hidden>Show more</button>
+  </section>
+
+  <section id="v-days" class="view" hidden>
+    <h2>Day by day</h2>
+    <div class="two">
+      <div class="field"><label for="hours">Most driving in a day</label><select id="hours"></select></div>
+      <div class="field"><label for="date">Leaving on</label><input id="date" type="date"></div>
+    </div>
+    <div id="days"></div>
+  </section>
+
+  <section id="v-book" class="view" hidden>
+    <h2>Stamp book</h2>
+    <p id="bookSum"></p>
+    <div class="field"><label for="bookQ">Find a park</label><input id="bookQ" type="search" placeholder="Name or state, such as OH"></div>
+    <div id="book"></div>
+    <p class="small">Some parks have several stamps, and stamp stations move or close with the season. Check the <a href="https://americasnationalparks.org/passport-to-your-national-parks/passport-cancellation-locations/" target="_blank" rel="noopener">official stamp list</a> before you go. This planner isn't affiliated with the National Park Service or the Passport program.</p>
+  </section>
+
+  <p id="say" role="status" hidden></p>
+</main>
+
+<nav id="tabs" aria-label="Sections">
+  <button type="button" data-v="plan" aria-current="true">Route</button>
+  <button type="button" data-v="find">Find stops</button>
+  <button type="button" data-v="days">Days</button>
+  <button type="button" data-v="book">Stamps</button>
+</nav>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
