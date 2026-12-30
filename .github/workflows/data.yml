@@ -1,0 +1,37 @@
+name: Fresh park and museum data
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  push:
+    branches: [main]
+    paths: ['tools/fetch_live.py', '.github/workflows/data.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: data }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q shapely
+      - name: Start from the last good copy
+        run: git fetch -q origin live && mkdir live && git archive FETCH_HEAD | tar x -C live || mkdir -p live
+      - name: Parks, daily
+        env: { NPS_API_KEY: '${{ secrets.NPS_API_KEY }}' }
+        run: python3 -u tools/fetch_live.py parks live || echo "::warning::Park data didn't update"
+      - name: Museums, on the 1st and when this job changes
+        run: |
+          if [ "$(date +%d)" = 01 ] || [ "${{ github.event_name }}" != schedule ] || [ ! -f live/museums.json ]; then
+            python3 -u tools/fetch_live.py museums live || echo "::warning::Museums didn't update"
+          fi
+      # The live branch holds one commit, so it never grows.
+      - name: Save to the live branch
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd live && ls *.json && git init -q -b live && git add *.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Data from $(date -u +%F)"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" live
