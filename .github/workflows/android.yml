@@ -30,6 +30,7 @@ jobs:
   test:
     needs: build
     runs-on: ubuntu-latest
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -61,6 +62,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: screenshots, path: shots }
+      # Sample data only. The branch is replaced each time, so it never grows.
+      - name: Save test screenshots to the ci-screenshots branch
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          [ -f shots/screens.png ] || exit 0
+          cd shots && git init -q -b ci-screenshots && git add screens.png
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Screenshots from run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" ci-screenshots
   release:
     needs: [build, test]
     if: github.ref == 'refs/heads/main' && needs.build.outputs.real == 'yes'

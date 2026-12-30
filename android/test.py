@@ -40,6 +40,8 @@ def front(): return next((l.strip() for l in adb('shell', 'dumpsys', 'activity',
 def start(): adb('shell', 'am', 'start', '-n', PKG + '/.MainActivity'); time.sleep(10)
 
 
+# The emulator's own launcher sometimes stalls and covers the app. Freezes in this app are checked at the end.
+adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1'); tap('^Wait$', 4)
 check('app installs', 'Success' in adb('install', 'road-trip.apk')); adb('emu', 'geo', 'fix', '-80.23', '40.59'); adb('logcat', '-c')
 start(); check('planner opens', bool(find('^Destination$', 60))); time.sleep(5); shot('open')
 check('example trip', tap('^Columbus to Acadia$')); check('route loads', listed('[0-9,]+ miles', 60)); time.sleep(4); shot('route')
@@ -57,4 +59,5 @@ adb('shell', 'am', 'force-stop', PKG); adb('shell', 'svc', 'wifi', 'disable'); a
 start(); check('opens with no signal', bool(find('^Destination$', 40))); check('saved trip opens with no signal', tap('^My trips$') and tap('^Columbus to Acadia') and listed('[0-9,]+ miles', 20)); time.sleep(3); shot('offline')
 adb('shell', 'svc', 'wifi', 'enable'); adb('shell', 'svc', 'data', 'enable')
 crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if PKG in l]; check('no crashes', not crash); print('\n'.join(crash[:20]))
+check('no freezes', f'ANR in {PKG}' not in adb('logcat', '-d'))
 sys.exit(1 if fails else 0)
