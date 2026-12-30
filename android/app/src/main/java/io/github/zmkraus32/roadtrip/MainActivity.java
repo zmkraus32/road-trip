@@ -243,7 +243,10 @@ public class MainActivity extends Activity {
             if (fileReply != null) fileReply.onReceiveValue(null);
             fileReply = reply;
             try {
-                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK_FILE);
+                String[] want = p.getAcceptTypes();
+                boolean photos = want.length > 0 && want[0].startsWith("image/");
+                startActivityForResult(new Intent(photos ? Intent.ACTION_GET_CONTENT : Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType(photos ? "image/*" : "*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, photos), PICK_FILE);
             } catch (ActivityNotFoundException e) { fileReply = null; return false; }
             return true;
         }
@@ -264,7 +267,14 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
         if (code == PICK_FILE && fileReply != null) {
-            fileReply.onReceiveValue(result == RESULT_OK && data != null && data.getData() != null ? new Uri[]{data.getData()} : null);
+            Uri[] got = null;
+            if (result == RESULT_OK && data != null) {
+                if (data.getClipData() != null) {
+                    got = new Uri[data.getClipData().getItemCount()];
+                    for (int i = 0; i < got.length; i++) got[i] = data.getClipData().getItemAt(i).getUri();
+                } else if (data.getData() != null) got = new Uri[]{data.getData()};
+            }
+            fileReply.onReceiveValue(got);
             fileReply = null;
         }
     }
@@ -278,19 +288,35 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> startActivity(Intent.createChooser(i, null)));
         }
 
+        private OutputStream backup;
+        private boolean bad;
+
+        /** A backup with photos is large, so the page sends it in parts. */
         @JavascriptInterface
-        public void save(String name, String text) {
-            if (name == null || text == null || !name.matches("road-trip-[0-9-]{10}\\.json") || text.length() > 20_000_000) return;
+        public synchronized void saveStart(String name) {
+            bad = true;
+            if (name == null || !name.matches("road-trip-[0-9-]{10}\\.json")) return;
             ContentValues v = new ContentValues();
             v.put(MediaStore.Downloads.DISPLAY_NAME, name);
             v.put(MediaStore.Downloads.MIME_TYPE, "application/json");
-            Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
-            boolean ok = false;
-            if (u != null) try (OutputStream o = getContentResolver().openOutputStream(u)) {
-                o.write(text.getBytes(StandardCharsets.UTF_8));
-                ok = true;
-            } catch (IOException | NullPointerException ignored) { }
-            toast(ok ? "Backup saved to Downloads" : "Couldn't save the backup");
+            try {
+                Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                backup = u == null ? null : getContentResolver().openOutputStream(u);
+                bad = backup == null;
+            } catch (IOException | IllegalStateException ignored) { }
+        }
+
+        @JavascriptInterface
+        public synchronized void savePart(String text) {
+            if (bad) return;
+            try { backup.write(text.getBytes(StandardCharsets.UTF_8)); } catch (IOException e) { bad = true; }
+        }
+
+        @JavascriptInterface
+        public synchronized void saveEnd() {
+            try { if (backup != null) backup.close(); } catch (IOException e) { bad = true; }
+            backup = null;
+            toast(bad ? "Couldn't save the backup" : "Backup saved to Downloads");
         }
     }
 }

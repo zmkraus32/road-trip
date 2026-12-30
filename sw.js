@@ -1,6 +1,6 @@
 // Opens the planner with no signal: the page, places, saved trips and map tiles you've already looked at.
-const APP = 'road-app-2', TILES = 'road-tiles-1', MAX = 1500;
-const FILES = ['./', 'app.js', 'style.css', 'manifest.webmanifest', 'icon.svg', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', ...[400, 600, 800].map(w => `vendor/national-park-latin-${w}-normal.woff2`), ...['parks', 'icons', 'museums', 'landmarks', 'towns'].map(n => `data/${n}.json`)];
+const APP = 'road-app-3', TILES = 'road-tiles-1', MAX = 1500;
+const FILES = ['./', 'app.js', 'style.css', 'manifest.webmanifest', 'icon.svg', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', ...[400, 600, 800].map(w => `vendor/national-park-latin-${w}-normal.woff2`), ...['parks', 'live-parks', 'icons', 'museums', 'landmarks', 'towns'].map(n => `data/${n}.json`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('road-') && n !== APP && n !== TILES).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

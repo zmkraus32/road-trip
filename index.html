@@ -79,8 +79,17 @@
     <div class="two">
       <div class="field"><label for="hours">Most driving in a day</label><select id="hours"></select></div>
       <div class="field"><label for="date">Leaving on</label><input id="date" type="date"></div>
+      <div class="field"><label for="range">Miles on a full tank</label><select id="range"></select></div>
+      <div class="field"><label for="brk">Break every</label><select id="brk"></select></div>
     </div>
     <div id="days"></div>
+  </section>
+
+  <section id="v-log" class="view" hidden>
+    <h2>Trip journal</h2>
+    <div id="entries"></div>
+    <form id="addEntry" class="row"><input id="entryName" maxlength="80" aria-label="Name for a new entry" placeholder="Something else, such as Best pie yet"><button>Add an entry</button></form>
+    <p class="small">Notes and photos stay on this device and aren't part of a shared trip. My trips, then Back up, saves a copy with the photos in it.</p>
   </section>
 
   <section id="v-book" class="view" hidden>
@@ -88,16 +97,18 @@
     <p id="bookSum"></p>
     <div class="field"><label for="bookQ">Find a park</label><input id="bookQ" type="search" placeholder="Name or state, such as OH"></div>
     <div id="book"></div>
-    <p class="small">Some parks have several stamps, and stamp stations move or close with the season. Check the <a href="https://americasnationalparks.org/passport-to-your-national-parks/passport-cancellation-locations/" target="_blank" rel="noopener">official stamp list</a> before you go. This planner isn't affiliated with the National Park Service or the Passport program.</p>
+    <p class="small">Stamp spots come from the National Park Service. They move or close with the season, and heritage areas and partner sites have more. Check the <a href="https://americasnationalparks.org/passport-to-your-national-parks/passport-cancellation-locations/" target="_blank" rel="noopener">official stamp list</a> before you go. This planner isn't affiliated with the National Park Service or the Passport program.</p>
   </section>
 
   <p id="say" role="status" hidden></p>
 </main>
 
+<dialog id="viewer" aria-label="Photo"><img id="big" alt="Trip photo"><div class="row"><button type="button" data-a="close">Close</button><button type="button" data-a="gone">Delete photo</button></div></dialog>
 <nav id="tabs" aria-label="Sections">
   <button type="button" data-v="plan" aria-current="true">Route</button>
-  <button type="button" data-v="find">Find stops</button>
+  <button type="button" data-v="find">Find</button>
   <button type="button" data-v="days">Days</button>
+  <button type="button" data-v="log">Journal</button>
   <button type="button" data-v="book">Stamps</button>
 </nav>
 <script src="vendor/leaflet/leaflet.js"></script>

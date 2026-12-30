@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Rebuild data/*.json. See "Where the data comes from" in README.md.
+"""Rebuild parks, icons, landmarks and towns in data/. fetch_live.py makes the other two. See "Where the data comes from" in README.md.
 
 python3 tools/build_data.py RAW_DIR
-RAW_DIR holds clones of hstought/nps-map, sriaiforge/junior-ranger-gis,
-patrickmj/mud-data and Historypin/NPS-Historic-Landmarks, plus us-states.json
+RAW_DIR holds clones of hstought/nps-map, sriaiforge/junior-ranger-gis
+and Historypin/NPS-Historic-Landmarks, plus us-states.json
 and cities.json (from the us-atlas and all-the-cities npm packages).
 Needs: pip install shapely
 """
-import csv, html, json, os, re, sys
-from collections import defaultdict
-from math import cos, radians, hypot
+import html, json, os, re, sys
 from shapely.geometry import shape, Point
 from shapely.strtree import STRtree
 
@@ -18,7 +16,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'data')
 load = lambda p: json.load(open(os.path.join(RAW, p), encoding='utf-8'))
 save = lambda n, d: open(os.path.join(OUT, n), 'w', encoding='utf-8').write('[\n' + ',\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in d) + '\n]\n')
-miles = lambda a, b: hypot((a[0] - b[0]) * 69.05, (a[1] - b[1]) * 69.17 * cos(radians((a[0] + b[0]) / 2)))
 
 states = [(f['properties']['name'], shape(f['geometry'])) for f in load('us-states.json')['features']]
 tree = STRtree([g for _, g in states])
@@ -152,59 +149,9 @@ for l in open(os.path.join(HERE, 'icons.txt'), encoding='utf-8'):
     if state_of(float(la), float(lo)) != s: print('check icon state:', n, s, state_of(float(la), float(lo)))
 save('icons.json', icons)
 
-# ---- Museums (IMLS Museum Universe Data File) ----
-WORDS = re.compile(r'\b(MUSEUMS?|MUSUEM|HALL OF FAME|SCIENCE CENTER|SCIENCE CENTRE|HISTORY CENTER|DISCOVERY CENTER|DISCOVERY PLACE|ZOO|ZOOLOGICAL|AQUARIUM|BOTANIC|BOTANICAL|ARBORETUM|PLANETARIUM|OBSERVATORY|SPACE CENTER|COSMOSPHERE|EXPLORATORIUM|WILDLIFE PARK|SAFARI)\b')
-BAD = re.compile(r'\b(FRIENDS|MEMBERS|SOCIETY|ASSOCIATION|ASSOC|CLUB|COUNCIL|GUILD|AUXILIARY|UNIVERSITY|COLLEGE|CHAPTER|VOLUNTEERS?|STORE|CONSULTING|SERVICES|MOBILE|PROJECT|INITIATIVE|FUND|CAMPAIGN|COMMITTEE|COMMISSION|DOCENTS?|ALLIANCE|RESEARCH|ENDOWMENT|SUPPORTERS?|SUPPORT|PROPOSED|VIRTUAL|TRAVELING|ONLINE|WOMENS BOARD|LEAGUE|INSTITUTE OF MUSEUM|FEDERATION|NETWORK|PARTNERSHIP|EDUCATORS|DIRECTORS|PRESERVATION|DEVELOPMENT|FUTURE)\b')
-KIND = [('Kids', r"CHILDREN|KIDS|DISCOVERY"), ('Zoos and gardens', r'\bZOO|AQUARI|BOTANIC|ARBORET|WILDLIFE|SAFARI|GARDEN'),
-        ('Planes, trains and cars', r'\bAIR\b|AVIATION|RAIL|TRAIN|TROLLEY|AUTO|\bCAR\b|\bCARS\b|FLIGHT|TRUCK|MOTOR|LOCOMOTIVE|TRANSPORT|MARITIME|\bSHIP|\bUSS\b|SUBMARINE|TRACTOR|CORVETTE|FIRE\b'),
-        ('Science and nature', r'SCIENCE|NATURAL|PLANETAR|OBSERVATORY|SPACE|DINOSAUR|FOSSIL|MINERAL|NATURE|COSMOS|EXPLORATORIUM|GEOLOG|MINING|GEM\b'), ('Art', r'\bARTS?\b|GLASS|SCULPTURE|PHOTOGRAPH|QUILT|TEXTILE|DESIGN|CERAMIC|WARHOL')]
-BYCODE = {'ART': 'Art', 'BOT': 'Zoos and gardens', 'ZAW': 'Zoos and gardens', 'CMU': 'Kids', 'SCI': 'Science and nature', 'NAT': 'Science and nature'}
-UP = set('USS US USA II III IV WWII WWI NASA POW MIA RV BMX NC SC UFO TV NY LA DC UCLA USC MIT'.split())
-LOW = set('of the and at for in on to a an de del by'.split())
-def title(s):
-    out = []
-    for i, w in enumerate(s.split()):
-        b = re.sub(r"[^A-Z0-9]", '', w)
-        if b in UP or re.fullmatch(r'([A-Z]\.)+', w): out.append(w)
-        elif i and w.lower() in LOW: out.append(w.lower())
-        else: out.append(re.sub(r"(^|[-/(\"&.])([a-z])", lambda m: m[1] + m[2].upper(), w.lower()) if not re.match(r'^MC[A-Z]{3}', w) else 'Mc' + w[2:].capitalize())
-    return ' '.join(out)
-def clean(n):
-    n = re.sub(r'\s+', ' ', n.upper()).strip(' .,')
-    for _ in range(4): n = re.sub(r'[ ,]+(INC|INCORPORATED|LLC|LTD|CORP|CORPORATION|FOUNDATION|FNDTN|FDN|TRUST|INC\.|CO|THE|ORGANIZATION|-)$', '', n).strip(' .,')
-    n = re.sub(r'^THE (?=\S+ \S+)', '', n)
-    return n.replace('MUSUEM', 'MUSEUM').replace("CHILDRENS", "CHILDREN'S").replace("CHILDREN S ", "CHILDREN'S ")
 STOP = set('MUSEUM THE OF AND FOR CENTER INC AT IN A & NATIONAL MUSEUMS HISTORY ART'.split())
 toks = lambda n: set(re.findall(r'[A-Z0-9]+', n)) - STOP
-cells = defaultdict(list); mus = []
-rows = list(csv.DictReader(open(os.path.join(RAW, 'mud-data/data/mudf14q3pub.csv'), encoding='latin1')))
-money = lambda r: float(r['REVENUE'] or 0) if re.fullmatch(r'-?\d+\.?\d*', r['REVENUE'] or '') else 0
-rows.sort(key=lambda r: (-bool(r['WEBURL'].strip()), -money(r)))
-near = lambda la, lo: [m for i in (-1, 0, 1) for j in (-1, 0, 1) for m in cells[(int(la * 10) + i, int(lo * 10) + j)]]
 taken = [(p[3], p[4], toks(p[1].upper())) for p in parks] + [(i[2], i[3], toks(i[0].upper())) for i in icons]
-for r in rows:
-    raw = r['NAME'].upper(); n = clean(raw)
-    if not WORDS.search(n) or BAD.search(n) or len(n) < 6 or re.search(r'P\.? ?O\.? ?(BOX|DRAWER)|^BOX', r['ADDRESS'].upper()) or not r['ADDRESS'].strip(): continue
-    try: la, lo = float(r['LATITUDE']), float(r['LONGITUDE'])
-    except ValueError: continue
-    if not la: continue
-    t = toks(n)
-    if not t: t = {r['CITY'].upper()}
-    same = [m for m in near(la, lo) if miles((la, lo), (m['la'], m['lo'])) < 4 and (len(t & m['t']) >= max(1, min(len(t), len(m['t'])) * .75))]
-    if same:
-        same[0]['rev'] = max(same[0]['rev'], money(r)); continue
-    if any(abs(la - a) < .04 and abs(lo - b) < .05 and len(t & k) >= max(1, min(len(t), len(k)) * .75) for a, b, k in taken): continue
-    kind = next((k for k, x in KIND if re.search(x, n)), BYCODE.get(r['DISCIPL'], 'History'))
-    web = r['WEBURL'].strip().lower()
-    web = re.sub(r'^https?:/+', '', web).rstrip('/')
-    if not re.fullmatch(r'[\w.-]+\.[a-z]{2,6}(/[\w./~%?=&-]*)?', web): web = ''
-    m = dict(n=title(n), s=r['STATE'], c=title(r['CITY'].upper()), la=la, lo=lo, k=kind, w=web, rev=money(r), t=t)
-    cells[(int(la * 10), int(lo * 10))].append(m); mus.append(m)
-RENAME = {'National Football Museum': 'Pro Football Hall of Fame'}
-mus = [{**m, 'n': RENAME.get(m['n'], m['n'])} for m in mus]
-mus.sort(key=lambda m: (m['s'], m['n']))
-KINDS = ['History', 'Art', 'Science and nature', 'Planes, trains and cars', 'Zoos and gardens', 'Kids']
-save('museums.json', [[m['n'], m['s'], m['c'], round(m['la'], 4), round(m['lo'], 4), KINDS.index(m['k']), 1 if m['rev'] > 1.5e6 else 0, m['w']] for m in mus])
 
 # ---- National Historic Landmarks (names and places only) ----
 lm = []; got = set()
@@ -222,4 +169,3 @@ save('landmarks.json', lm)
 
 # ---- Towns, for overnight stops and offline search ----
 save('towns.json', sorted(([c['n'], c['s'], round(c['lat'], 3), round(c['lon'], 3), c['p']] for c in load('cities.json') if c['p'] >= 2500), key=lambda c: -c[4]))
-for f in sorted(os.listdir(OUT)): print(f, len(json.load(open(os.path.join(OUT, f), encoding='utf-8'))), os.path.getsize(os.path.join(OUT, f)) // 1024, 'KB')
