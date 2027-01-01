@@ -51,6 +51,7 @@ check('finds stops', tap('^Find$') and listed('places in driving order', 20)); t
 check('day plan', tap('^Days$') and listed('^Day 1', 20)); time.sleep(1); shot('days')
 check('stamp book', tap('^Stamps$') and listed('trails stamped', 20)); shot('stamps')
 check('journal', tap('^Journal$') and listed('^Acadia National Park$', 20)); shot('journal')
+adb('shell', 'input', 'swipe', str(w[0]//2), str(w[1]*8//10), str(w[0]//2), str(w[1]*6//10), '600'); time.sleep(2)
 check('photo picker opens', tap('Add photos') and 'MainActivity' not in front()); adb('shell', 'input', 'keyevent', '4'); time.sleep(3)
 adb('shell', 'input', 'keyevent', '4'); time.sleep(2); check('back returns to Route', PKG in front() and bool(find('^Destination$', 10)))
 check('backup saves', tap('^My trips$') and tap('^Back up$')); time.sleep(3)

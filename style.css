@@ -124,3 +124,4 @@ dialog{border:0;border-radius:10px;background:var(--bg);color:var(--ink);padding
 #go{position:sticky;bottom:-24px;display:grid;gap:8px;background:var(--bg);padding:10px 0 12px;z-index:3}#go a{display:grid;place-items:center;min-height:52px;border-radius:8px;background:var(--go);color:#fff;font:400 27px/1 "League Gothic","National Park",sans-serif;letter-spacing:.02em;text-decoration:none}
 body:has(#v-plan:not([hidden]) #go:not([hidden])) #say{bottom:calc(154px + var(--bottom))}
 #details tbody tr:last-child td:nth-child(2){font-weight:400}
+.sign h1,.sign button{position:relative;z-index:1}
