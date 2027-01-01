@@ -23,7 +23,7 @@ const EXAMPLES = [
   ['Columbus to Acadia', [39.9612, -82.9988, 'Columbus, OH'], [44.409, -68.2475, 'Acadia National Park']]];
 
 // ---- What's saved ----
-let trips = read('road.trips', []), cur = read('road.cur', ''), stamps = read('road.stamps', {}), prefs = Object.assign({ width: 10, cats: ['stamp', 'museum', 'landmark', 'roadside', 'scenic'], famous: true, hideGot: false, kind: '', range: 400, brk: 2, map: 'half', mapPct: 38 }, read('road.prefs', {}));
+let trips = read('road.trips', []), cur = read('road.cur', ''), stamps = read('road.stamps', {}), prefs = Object.assign({ width: 10, cats: ['stamp', 'museum', 'landmark', 'roadside', 'scenic'], famous: true, hideGot: false, kind: '', range: 400, brk: 2, map: 'half', mapPct: 33 }, read('road.prefs', {}));
 const fresh = () => ({ id: uid(), name: '', pts: [], round: false, hours: 6, date: '', route: null, log: {} });
 let trip = trips.find(t => t.id === cur) || fresh();
 function save() {
