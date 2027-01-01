@@ -49,6 +49,7 @@ adb('shell', 'input', 'swipe', str(w[0]//2), str(w[1]*8//10), str(w[0]//2), str(
 check('example trip', tap('^Columbus to Acadia$')); check('route loads', listed('^ ?miles|[0-9,]+ miles', 60)); time.sleep(6); check('suggests stops', listed('^Suggest different stops$', 20)); shot('route')
 check('finds stops', tap('^Find$') and listed('places in driving order', 20)); time.sleep(2); shot('find')
 check('day plan', tap('^Days$') and listed('^Day 1', 20)); time.sleep(1); shot('days')
+check('full map', tap('^Full map$') and bool(find('^Show info$', 10))); shot('map'); check('info comes back', tap('^Show info$') and tap('^Hide map$') and bool(find('^Show map$', 10))); shot('info'); tap('^Show map$'); time.sleep(2)
 check('stamp book', tap('^Stamps$') and listed('trails stamped', 20)); shot('stamps')
 check('journal', tap('^Journal$') and listed('^Acadia National Park$', 20)); shot('journal')
 adb('shell', 'input', 'swipe', str(w[0]//2), str(w[1]*8//10), str(w[0]//2), str(w[1]*6//10), '600'); time.sleep(2)

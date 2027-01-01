@@ -23,7 +23,7 @@ const EXAMPLES = [
   ['Columbus to Acadia', [39.9612, -82.9988, 'Columbus, OH'], [44.409, -68.2475, 'Acadia National Park']]];
 
 // ---- What's saved ----
-let trips = read('road.trips', []), cur = read('road.cur', ''), stamps = read('road.stamps', {}), prefs = Object.assign({ width: 10, cats: ['stamp', 'museum', 'landmark', 'roadside', 'scenic'], famous: true, hideGot: false, kind: '', range: 400, brk: 2 }, read('road.prefs', {}));
+let trips = read('road.trips', []), cur = read('road.cur', ''), stamps = read('road.stamps', {}), prefs = Object.assign({ width: 10, cats: ['stamp', 'museum', 'landmark', 'roadside', 'scenic'], famous: true, hideGot: false, kind: '', range: 400, brk: 2, map: 'half', mapPct: 38 }, read('road.prefs', {}));
 const fresh = () => ({ id: uid(), name: '', pts: [], round: false, hours: 6, date: '', route: null, log: {} });
 let trip = trips.find(t => t.id === cur) || fresh();
 function save() {
@@ -94,7 +94,7 @@ function hoursOn(spot, d) {
 const index = () => { byId = Object.fromEntries(P.concat(book.filter(p => p.listOnly), extraPlaces).map(p => [p.id, p])); };
 
 // ---- Map ----
-const map = L.map('map', { zoomControl: false, preferCanvas: true, worldCopyJump: false }).fitBounds([[25, -124], [49, -67]]);
+const map = L.map('map', { zoomControl: false, preferCanvas: true, worldCopyJump: false }).setView([38, -96], 4);
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { crossOrigin: 'anonymous', maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
@@ -103,7 +103,10 @@ let paint = {};
 const repaint = () => { for (const c of [...Object.keys(CATS), 'place', 'bg', 'act']) paint[c] = css(c); };
 repaint();
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { repaint(); draw(); });
-new ResizeObserver(() => map.invalidateSize()).observe($('map'));
+// The map can be hidden. Anything it was asked to frame meanwhile waits until it has room.
+let waiting = false; const roomy = () => $('map').clientHeight > 60 && $('map').clientWidth > 60;
+const frameUS = () => roomy() ? map.fitBounds([[25, -124], [49, -67]]) : waiting = true;
+new ResizeObserver(() => { map.invalidateSize({ animate: false }); if (waiting && roomy()) { waiting = false; shape() ? fit() : frameUS(); } }).observe($('map'));
 const inTrip = p => trip.pts.some(q => q.id === p.id);
 const alarm = p => { const a = p.cat === 'stamp' && alertsFor(p).find(x => x[0] < 2); return a ? LEVEL[a[0]] : ''; };
 function popup(p) {
@@ -140,7 +143,7 @@ function drawMap() {
   for (const p of extraPlaces) if (!inTrip(p)) gDots.addLayer(dot(p));
   trip.pts.forEach((p, i) => p && gPins.addLayer(L.marker([p.la, p.lo], { title: p.n, icon: L.divIcon({ className: 'pin', html: i ? (p.dest ? '★' : i) : 'A', iconSize: [30, 30] }) }).bindPopup(() => popup(p))));
 }
-const fit = () => { const l = shape(); if (l) map.fitBounds(L.latLngBounds(l.map(p => [p.la, p.lo])), { padding: [24, 24] }); };
+const fit = () => { const l = shape(); if (l && !roomy()) { waiting = true; return; } if (l) map.fitBounds(L.latLngBounds(l.map(p => [p.la, p.lo])), { padding: [24, 24] }); };
 
 // ---- Routing: OSRM's public server, then Valhalla's ----
 function decode(str, f = 1e5) {
@@ -481,8 +484,23 @@ $('area').addEventListener('click', async () => {
 });
 
 // ---- Buttons ----
-$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); });
-$('grow').addEventListener('click', () => { const b = document.body.classList.toggle('big'); $('grow').textContent = b ? 'Smaller map' : 'Bigger map'; $('grow').setAttribute('aria-pressed', b); });
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (prefs.map === 'full') layout('half'); show(b.dataset.v); });
+// ---- Sharing the screen between the map and the info ----
+function layout(m, pct) {
+  if (m) setPref('map', m); if (pct) setPref('mapPct', pct);
+  const now = prefs.map; document.body.dataset.map = now; document.body.style.setProperty('--maph', prefs.mapPct + '%');
+  $('less').hidden = now === 'none'; $('less').textContent = now === 'full' ? 'Show info' : 'Hide map';
+  $('moreMap').hidden = now === 'full'; $('moreMap').textContent = now === 'none' ? 'Show map' : 'Full map';
+}
+$('less').addEventListener('click', () => { layout(prefs.map === 'full' ? 'half' : 'none'); ($('less').hidden ? $('moreMap') : $('less')).focus({ preventScroll: true }); });
+$('moreMap').addEventListener('click', () => { layout(prefs.map === 'none' ? 'half' : 'full'); ($('moreMap').hidden ? $('less') : $('moreMap')).focus({ preventScroll: true }); });
+{
+  let from = null; const bar = $('split'), share = e => { const top = $('map').getBoundingClientRect().top, all = $('tabs').getBoundingClientRect().top - top - bar.offsetHeight; return Math.max(0, Math.min(100, (e.clientY - top - bar.offsetHeight / 2) / all * 100)); };
+  bar.addEventListener('pointerdown', e => { if (e.target.closest('button') || getComputedStyle(bar).cursor !== 'row-resize') return; from = e.clientY; bar.setPointerCapture(e.pointerId); });
+  bar.addEventListener('pointermove', e => { if (from === null || Math.abs(e.clientY - from) < 4 && document.body.dataset.map !== 'drag') return; document.body.dataset.map = 'drag'; document.body.style.setProperty('--maph', share(e) + '%'); });
+  const drop = e => { if (from === null) return; from = null; if (document.body.dataset.map !== 'drag') return; if (e.type !== 'pointerup') return layout(); const p = share(e); p < 16 ? layout('none') : p > 78 ? layout('full') : layout('half', Math.round(p)); };
+  bar.addEventListener('pointerup', drop); bar.addEventListener('pointercancel', drop);
+}
 $('round').addEventListener('change', e => { remember(); trip.round = e.target.checked; if (!trip.round) { const d = trip.pts.find(p => p.dest); if (d) trip.pts = [...trip.pts.filter(p => p !== d), d]; } changed(true); });
 $('examples').innerHTML = EXAMPLES.map((x, i) => `<button type="button" data-i="${i}">${x[0]}</button>`).join('');
 $('examples').addEventListener('click', e => { const x = EXAMPLES[e.target.dataset?.i]; if (!x) return; const pt = (a, m) => ({ la: a[0], lo: a[1], n: a[2], id: 't' + a[2], cat: 'place', stay: 60, ...m }); trip.pts = [pt(x[1], { id: 'start' }), ...x.slice(3).map(a => pt(a)), pt(x[2], { dest: true })]; if (!mids().length) trip.want = true; changed(true); });
@@ -604,9 +622,10 @@ function openShared() {
 }
 addEventListener('hashchange', openShared);
 
+layout(); frameUS();
 draw(); if (!openShared() && trip.pts.length > 1) { if (trip.route) fit(); else reroute(true); }
 loadPlaces().catch(() => say("The list of places didn't load. Check your connection and reload."));
 // The Android app keeps its own copy of the page and calls roadBack for the back button.
-window.roadBack = () => { if ($('viewer').open) { $('viewer').close(); return true; } if (!$('menu').hidden) { closeMenu(); return true; } if (opts.length) { opts = []; drawSugg(); return true; } if (view !== 'plan') { show('plan'); return true; } return false; };
+window.roadBack = () => { if ($('viewer').open) { $('viewer').close(); return true; } if (!$('menu').hidden) { closeMenu(); return true; } if (opts.length) { opts = []; drawSugg(); return true; } if (prefs.map === 'full') { layout('half'); return true; } if (view !== 'plan') { show('plan'); return true; } return false; };
 if (!window.RoadApp && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
