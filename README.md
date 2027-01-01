@@ -5,7 +5,7 @@ Plan a road trip with national park stamps, museums, landmarks, roadside odditie
 - **Website:** https://zmkraus32.github.io/road-trip/
 - **Android app:** [download the latest build](https://github.com/zmkraus32/road-trip/releases/latest)
 
-- **Route:** start, destination, your stops, and an optional drive home.
+- **Route:** pick a start and destination and it adds suggested stops. Remove any you don't want, compare miles and time with and without them, then open the whole trip in Google Maps (nine stops per link).
 - **Find stops:** everything within 1 to 60 miles of the route, in driving order.
 - **Days:** splits the trip by how long you want to drive each day, suggests overnight towns and opens each day in Google Maps. It adds gas stops for your tank, breaks with food and playgrounds nearby, and warns when a park has a closure notice or its visitor center is listed as closed that day.
 - **Journal:** notes, dates and photos for each stop.

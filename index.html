@@ -55,9 +55,11 @@
     <div id="stopsBox" hidden>
       <h2>Your stops</h2>
       <ol id="stops"></ol>
+      <div class="row"><button type="button" id="again">Suggest stops</button><button type="button" id="clear">Remove all</button><button type="button" id="tidy">Shortest order</button><button type="button" id="undo" hidden>Undo</button></div>
       <div class="field"><label for="extra">Add any other place</label><input id="extra" type="text" placeholder="A friend's town, a restaurant, an address" role="combobox" aria-expanded="false" aria-controls="sugg"></div>
-      <div class="row"><button type="button" id="tidy">Put stops in the shortest order</button><button type="button" id="undo" hidden>Undo</button></div>
-    </div>
+      </div>
+    <div id="details" hidden></div>
+    <div id="go" hidden></div>
   </section>
 
   <section id="v-find" class="view" hidden>

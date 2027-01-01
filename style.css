@@ -63,8 +63,7 @@ ul,ol{list-style:none;margin:0;padding:0}
 #more{width:100%}
 #stops li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
 .num{display:grid;place-items:center;width:30px;height:30px;border-radius:9px 9px 15px 15px;background:var(--c,var(--act));color:var(--bg);font-weight:800;font-size:15px}
-#stops .ctl{display:flex;gap:4px}
-#stops .ctl button{padding:0;width:44px;font-size:14px}
+#stops button{padding:6px 12px;font-size:15px}
 #stops .stay{grid-column:2/-1;display:flex;align-items:center;gap:8px;color:var(--soft);font-size:15px}
 #stops select{width:auto;min-height:44px;padding:4px 8px}
 .day{border-top:3px solid var(--act);padding:12px 0 6px;margin-bottom:12px}
@@ -109,3 +108,8 @@ textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1.5px
 .btn{position:relative;display:inline-flex;align-items:center;min-height:46px;padding:8px 14px;border:1.5px solid var(--act);border-radius:10px;color:var(--act);font-weight:600;cursor:pointer}.btn input{position:absolute;inset:0;min-height:0;opacity:0;cursor:pointer;padding:0}.btn:focus-within{outline:3px solid var(--stamp);outline-offset:2px}
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:10px}.shots:empty{display:none}.shot{padding:0;border:0;aspect-ratio:1;overflow:hidden}.shot img{width:100%;height:100%;object-fit:cover;display:block}
 dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);padding:12px;max-width:min(94vw,900px)}dialog::backdrop{background:#000b}#big{display:block;max-width:100%;max-height:72vh;margin:auto;border-radius:8px}
+#details table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#details td,#details th{padding:9px 0 9px 10px;text-align:right;border-bottom:1px solid var(--line);font-weight:400}#details th:first-child{text-align:left;padding-left:0}#details thead th{font-weight:600}#details tbody tr:last-child>*{font-weight:800;border-bottom:0}#details td:nth-child(2):not(:last-child){color:var(--act);font-weight:600}#details p{margin-top:8px}
+#stops .stay label{display:flex;align-items:center;gap:8px}#stops .stay{flex-wrap:wrap}
+#go{position:sticky;bottom:-24px;display:grid;gap:8px;background:var(--bg);padding:10px 0 12px;z-index:3}#go a{display:grid;place-items:center;min-height:52px;border-radius:12px;background:var(--act);color:var(--onact);font-weight:800;font-size:18px;text-decoration:none}
+#details tbody tr:last-child td:nth-child(2){font-weight:800}
+body:has(#v-plan:not([hidden]) #go:not([hidden])) #say{bottom:calc(146px + var(--bottom))}

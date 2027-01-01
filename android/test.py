@@ -46,7 +46,7 @@ check('app installs', 'Success' in adb('install', 'road-trip.apk')); adb('emu', 
 start(); check('planner opens', bool(find('^Destination$', 60))); time.sleep(5); shot('open')
 w = list(map(int, re.findall(r'\d+', adb('shell', 'wm', 'size'))))[-2:]
 adb('shell', 'input', 'swipe', str(w[0]//2), str(w[1]*8//10), str(w[0]//2), str(w[1]*5//10), '400'); time.sleep(2)
-check('example trip', tap('^Columbus to Acadia$')); check('route loads', listed('[0-9,]+ miles', 60)); time.sleep(4); shot('route')
+check('example trip', tap('^Columbus to Acadia$')); check('route loads', listed('[0-9,]+ miles', 60)); time.sleep(6); check('suggests stops', listed('^Suggest different stops$', 20)); shot('route')
 check('finds stops', tap('^Find$') and listed('places in driving order', 20)); time.sleep(2); shot('find')
 check('day plan', tap('^Days$') and listed('^Day 1', 20)); time.sleep(1); shot('days')
 check('stamp book', tap('^Stamps$') and listed('trails stamped', 20)); shot('stamps')

@@ -57,7 +57,7 @@ async function loadPlaces() {
   const marks = lm.map(l => ({ id: 'l' + l[0] + l[1], cat: 'landmark', n: l[0], s: l[1], la: l[2], lo: l[3], fam: 0, d: 'National Historic Landmark. Some are private and can only be seen from outside.', url: l[4] && 'https://en.wikipedia.org/wiki/' + l[4] }));
   let m = newer(smu, mu), l = newer(slp, lp);
   const build = () => { useLive(l); P = parks.concat(icons, museums(m, icons), marks); index(); draw(); };
-  build();
+  build(); ready = true; suggest();
   const age = d => (Date.now() - new Date(d)) / 864e5; let fresh = false;
   for (const [n, d, days] of [['parks', l, .5], ['museums', m, 20]]) if (age(d.date) > days) {
     try { const j = await call(LIVE + n + '.json', 60000); if (j.date > d.date && (n === 'parks' ? j.stamps.length > 700 : j.list.length > 5000)) { n === 'parks' ? l = j : m = j; fresh = true; await box('data', 'put', j, n).catch(() => {}); } } catch { /* the saved copy still works */ }
@@ -68,7 +68,7 @@ const words = n => new Set(n.toLowerCase().match(/[a-z]{4,}/g)?.filter(w => !/^(
 function museums(m, icons) {
   musDate = m.date; const near = icons.concat(parks).map(p => ({ p, w: words(p.n) }));
   return m.list.filter(x => !near.some(({ p, w }) => Math.abs(p.la - x[3]) < .02 && Math.abs(p.lo - x[4]) < .025 && [...words(x[0])].some(a => w.has(a))))
-    .map(x => ({ id: 'm' + x[0] + x[1] + x[2], cat: 'museum', n: x[0], s: x[1], c: x[2], la: x[3], lo: x[4], k: x[5], fam: x[6] >= 3, url: x[7], hrs: x[8], osm: 1 }));
+    .map(x => ({ id: 'm' + x[0] + x[1] + x[2], cat: 'museum', n: x[0], s: x[1], c: x[2], la: x[3], lo: x[4], k: x[5], fam: x[6] >= 3, star: x[6], url: x[7], hrs: x[8], osm: 1 }));
 }
 /** Adds stamp spots to the parks, and lists trail and related sites that aren't park units. */
 function useLive(l) {
@@ -172,10 +172,19 @@ async function valhalla(p) {
 let geo = null, geoFor = '', job = 0;
 function shape() { if (!trip.route) return null; if (geoFor !== trip.route.g) { geoFor = trip.route.g; geo = decode(geoFor); } return geo; }
 const seq = () => trip.round && trip.pts.length > 1 ? [...trip.pts, trip.pts[0]] : trip.pts;
+const direct = () => { const d = trip.pts.find(p => p.dest); return d && trip.pts.length > 1 ? trip.round ? [trip.pts[0], d, trip.pts[0]] : [trip.pts[0], d] : []; };
+const keyOf = l => JSON.stringify(l.map(p => [p.la, p.lo]));
+const sums = legs => ({ m: legs.reduce((a, l) => a + l.m, 0), t: legs.reduce((a, l) => a + l.t, 0) });
+const baseOk = () => trip.base?.key === keyOf(direct());
+/** The same trip with no stops, to compare against. */
+async function compare() {
+  const t = trip, d = direct(), key = keyOf(d); if (d.length < 2 || baseOk()) return;
+  for (const f of [osrm, valhalla]) { try { const r = await f(d); if (t === trip && key === keyOf(direct())) { t.base = { ...sums(r.legs), key }; save(); redraw(); } return; } catch { /* the comparison waits for the next change */ } }
+}
 async function reroute(refit) {
   const me = ++job;
   if (trip.pts.length < 2) { trip.route = null; save(); draw(); return; }
-  const t = trip, key = JSON.stringify(seq().map(p => [p.la, p.lo]));
+  const t = trip, key = keyOf(seq());
   $('sum').textContent = 'Working out the drive…';
   let r, err;
   for (const f of [osrm, valhalla]) { try { r = await f(seq()); break; } catch (e) { err = e; if (e.none) break; } }
@@ -183,11 +192,13 @@ async function reroute(refit) {
   if (r) {
     const m = r.legs.reduce((s, l) => s + l.m, 0);
     t.route = { g: encode(thin(r.pts, m > 1500 ? .15 : .06)), legs: r.legs, key };
+    if (key === keyOf(direct())) t.base = { ...sums(r.legs), key };
   } else {
     if (t.route && t.route.key !== key) t.route = null;
     say(err?.none ? "There's no road route between those places. Remove the last one you added." : navigator.onLine === false ? "You're offline, so the route can't be updated yet." : "The route service isn't answering. Tap Route to try again in a minute.");
   }
   save(); draw(); if (refit && r) fit();
+  if (r && !suggest()) compare();
 }
 
 // ---- What's along the way ----
@@ -224,20 +235,40 @@ let counts = {};
 
 // ---- Changing the trip ----
 let before = [];
-const remember = () => { before.push(JSON.stringify({ pts: trip.pts, round: trip.round })); before = before.slice(-20); };
+const remember = () => { before.push(JSON.stringify({ pts: trip.pts, round: trip.round, no: trip.no || [] })); before = before.slice(-20); };
 const slim = p => ({ id: p.id, n: p.n, s: p.s, c: p.c, la: p.best?.la ?? p.la, lo: p.best?.lo ?? p.lo, spot: p.best?.n, spotId: p.best?.id, cat: p.cat || 'place', code: p.code, url: p.url, d: p.d, stay: p.stay ?? STAY[p.cat || 'place'] });
 function addStop(p) {
   remember(); const s = seq(); let best = 1e9, at = 1;
   for (let i = 0; i < s.length - 1; i++) { const c = dist(s[i], p) + dist(p, s[i + 1]) - dist(s[i], s[i + 1]); if (c < best) { best = c; at = i + 1; } }
   trip.pts.splice(at, 0, slim(p)); say(`Added ${p.n}.`); changed();
 }
-function removeStop(id) { remember(); trip.pts = trip.pts.filter(p => p.id !== id || p.dest); changed(); }
+let ready = false;
+/** Once a new route is in, adds the best stop from each stretch of it. */
+function suggest() {
+  if (!ready || !trip.want || !trip.route || trip.route.key !== keyOf(seq())) return false;
+  delete trip.want;
+  const ends = direct(), out = trip.round ? trip.route.legs[0].m : sums(trip.route.legs).m, edge = Math.min(15, out / 10), gap = Math.min(25, out / 12), no = new Set(trip.no || []);
+  const n = out < 30 ? 1 : Math.max(2, Math.min(8, Math.round(out / 150))), picks = [];
+  const spare = near.filter(p => p.fam && !no.has(p.id) && !(p.cat === 'stamp' && stamps[p.code]) && !/closed/i.test(p.best?.n || '') && p.at > edge && p.at < out - edge && !ends.some(e => e.n === p.n || dist(e, p.best || p) < edge));
+  const worth = p => (p.cat === 'stamp' ? 10 + (/National Park( |$)/.test(p.n) ? 5 : 0) : p.cat === 'museum' ? 4 + Math.min(4, Math.log2(1 + (p.star ?? 15))) : p.cat === 'roadside' ? 7 : 7.5) - p.off * .4 - picks.filter(q => q.cat === p.cat).length * 1.5;
+  for (let i = 0; i < n; i++) {
+    const here = spare.filter(p => p.at >= out * i / n && p.at < out * (i + 1) / n && !picks.some(q => Math.abs(q.at - p.at) < gap)); if (!here.length) continue;
+    picks.push(here.reduce((a, b) => worth(b) > worth(a) ? b : a));
+  }
+  if (!picks.length) { save(); say('No well-known stops close to this route. Look on Find, or go farther off the route.'); return false; }
+  const [a, ...rest] = trip.pts; trip.pts = [a, ...picks.map(p => ({ ...slim(p), auto: true })), ...rest];
+  say(`Added ${picks.length} suggested stop${picks.length > 1 ? 's' : ''}. Remove any you don't want.`); changed(true); return true;
+}
+const mids = () => trip.pts.filter((p, i) => i && !p.dest);
+const clearMids = () => { trip.pts = trip.pts.filter((p, i) => !i || p.dest); };
+function removeStop(id) { if (trip.pts.find(p => p.id === id)?.auto) trip.no = [...(trip.no || []), id].slice(-60); remember(); trip.pts = trip.pts.filter(p => p.id !== id || p.dest); changed(); }
 function changed(refit) { save(); draw(); reroute(refit); }
 function setEnd(which, p) {
   remember(); const q = slim(p), mid = trip.pts.filter((x, i) => i && !x.dest), dest = trip.pts.find(x => x.dest);
-  if (which === 'from') trip.pts = [{ ...q, id: 'start' }, ...trip.pts.slice(trip.pts.length && !trip.pts[0].dest ? 1 : 0)];
+  if (which === 'from') trip.pts = [{ ...q, id: 'start', here: p.id === 'here' }, ...trip.pts.slice(trip.pts.length && !trip.pts[0].dest ? 1 : 0)];
   else { const n = { ...q, dest: true }; if (dest) trip.pts[trip.pts.indexOf(dest)] = n; else trip.pts.push(n); }
   if (which === 'from' && !dest && !mid.length) trip.pts = trip.pts.slice(0, 1);
+  if (direct().length && mid.every(p => p.auto)) { clearMids(); trip.want = true; }
   changed(true);
 }
 function shortest() {
@@ -295,6 +326,14 @@ function plan() {
 }
 const gmaps = d => `https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${d.from.la},${d.from.lo}&destination=${d.to.la},${d.to.lo}${d.list.length ? '&waypoints=' + encodeURIComponent(d.list.slice(0, 9).map(p => p.la + ',' + p.lo).join('|')) : ''}`;
 
+/** Google Maps links take nine stops each, so a longer trip comes in parts. */
+function wholeTrip() {
+  const s = seq(), out = []; for (let i = 0; i < s.length - 1; i += 10) { const c = s.slice(i, i + 11); out.push(gmaps({ from: c[0], list: c.slice(1, -1), to: c.at(-1) })); }
+  // Starting from where you are lets Google Maps begin turn-by-turn right away.
+  if (trip.pts[0]?.id === 'start' && trip.pts[0].here) out[0] = out[0].replace(/&origin=[^&]*/, '');
+  return out;
+}
+
 // ---- Drawing ----
 let view = 'plan';
 const v = c => `style="--c:var(--${c})"`;
@@ -309,8 +348,18 @@ function drawPlan() {
   if (document.activeElement !== $('from')) $('from').value = trip.pts[0] && !trip.pts[0].dest ? trip.pts[0].n : '';
   if (document.activeElement !== $('to')) $('to').value = dest?.n || '';
   $('round').checked = trip.round; $('try').hidden = trip.pts.length > 0; $('stopsBox').hidden = trip.pts.length < 2 || !dest; $('undo').hidden = !before.length; $('tidy').hidden = trip.pts.length < 4;
-  const rows = trip.pts.map((p, i) => [p, i]).filter(([p, i]) => i && (!p.dest || trip.pts.length > 2 && trip.round));
-  $('stops').innerHTML = rows.length ? rows.map(([p, i]) => `<li data-i="${i}"><span class="num" ${v(p.cat)}>${p.dest ? '★' : i}</span><div><b>${esc(p.n)}</b><small>${esc([p.c, p.s].filter(Boolean).join(', '))}</small></div><div class="ctl"><button type="button" data-a="up" aria-label="Move ${esc(p.n)} earlier" ${i < 2 ? 'disabled' : ''}>Up</button>${p.dest ? '' : `<button type="button" data-a="del" aria-label="Remove ${esc(p.n)}">✕</button>`}</div><label class="stay">Time there <select data-a="stay" aria-label="Time at ${esc(p.n)}">${[15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map(m => `<option value="${m}" ${m === p.stay ? 'selected' : ''}>${hm(m)}</option>`).join('')}</select></label></li>`).join('') : '<li style="display:block">No stops yet. Tap Find to see what\'s along the way.</li>';
+  const rows = trip.pts.map((p, i) => [p, i]).filter(([p, i]) => i && (!p.dest || trip.pts.length > 2 && trip.round)), extra = mids().length;
+  $('stops').innerHTML = rows.length ? rows.map(([p, i]) => `<li data-i="${i}"><span class="num" ${v(p.cat)}>${p.dest ? '★' : i}</span><div><b>${esc(p.n)}</b><small>${esc([p.auto && 'Suggested', p.cat === 'stamp' && 'Park stamp', [p.c, p.s].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</small></div>${p.dest ? '<span></span>' : `<button type="button" data-a="del" aria-label="Remove ${esc(p.n)}">Remove</button>`}<div class="stay"><label>Time there <select data-a="stay" aria-label="Time at ${esc(p.n)}">${[15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map(m => `<option value="${m}" ${m === p.stay ? 'selected' : ''}>${hm(m)}</option>`).join('')}</select></label>${i > 1 ? `<button type="button" data-a="up" aria-label="Move ${esc(p.n)} earlier">Move up</button>` : ''}</div></li>`).join('') : `<li style="display:block">${trip.want ? 'Looking for good stops…' : 'No stops. Tap Suggest stops, or pick your own on Find.'}</li>`;
+  $('again').textContent = extra ? 'Suggest different stops' : 'Suggest stops'; $('clear').hidden = !extra;
+  drawDetails();
+}
+function drawDetails() {
+  const ok = trip.route?.legs && trip.route.legs.length === seq().length - 1, box = $('details'); box.hidden = $('go').hidden = !ok; if (!ok) return;
+  const w = sums(trip.route.legs), b = baseOk() ? trip.base : null, stay = trip.pts.slice(1).filter(p => !p.dest || trip.round).reduce((a, p) => a + (p.stay ?? 60), 0), turn = trip.round ? trip.pts.find(p => p.dest).stay ?? 60 : 0, n = mids().length;
+  const cell = (x, f) => x === undefined ? '…' : f(x), miles = x => mi(x) + ' mi';
+  const rows = [['Distance', w.m, b?.m, miles], ['Driving', w.t, b?.t, hm], ['Time at stops', stay, turn, x => x ? hm(x) : 'None'], ['Total', w.t + stay, b ? b.t + turn : undefined, hm]];
+  box.innerHTML = `<h2>Trip details</h2><table><thead><tr><th></th>${n ? '<th>With stops</th>' : ''}<th>${n ? 'Without stops' : 'Drive only'}</th></tr></thead><tbody>${rows.map(([t, x, y, f]) => `<tr><th>${t}</th>${n ? `<td>${f(x)}</td>` : ''}<td>${cell(n ? y : x, f)}</td></tr>`).join('')}</tbody></table>${n && b ? `<p>${n} stop${n > 1 ? 's' : ''} add${n > 1 ? '' : 's'} ${miles(Math.max(0, w.m - b.m))} and ${hm(Math.max(0, w.t - b.t))} of driving, plus ${hm(stay - turn)} to look around.</p>` : ''}<p class="small">At up to ${trip.hours} hours of driving a day, that's ${plan().length || 1} day${plan().length > 1 ? 's' : ''} on the road. Traffic isn't included.</p>`;
+  const l = wholeTrip(); $('go').innerHTML = l.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">${l.length > 1 ? `Google Maps, part ${i + 1} of ${l.length}` : 'Start in Google Maps'}</a>`).join('');
 }
 function row(p) {
   const i = inTrip(p), o = open === p.id;
@@ -436,7 +485,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 $('grow').addEventListener('click', () => { const b = document.body.classList.toggle('big'); $('grow').textContent = b ? 'Smaller map' : 'Bigger map'; $('grow').setAttribute('aria-pressed', b); });
 $('round').addEventListener('change', e => { remember(); trip.round = e.target.checked; if (!trip.round) { const d = trip.pts.find(p => p.dest); if (d) trip.pts = [...trip.pts.filter(p => p !== d), d]; } changed(true); });
 $('examples').innerHTML = EXAMPLES.map((x, i) => `<button type="button" data-i="${i}">${x[0]}</button>`).join('');
-$('examples').addEventListener('click', e => { const x = EXAMPLES[e.target.dataset?.i]; if (!x) return; const pt = (a, m) => ({ la: a[0], lo: a[1], n: a[2], id: 't' + a[2], cat: 'place', stay: 60, ...m }); trip.pts = [pt(x[1], { id: 'start' }), ...x.slice(3).map(a => pt(a)), pt(x[2], { dest: true })]; changed(true); });
+$('examples').addEventListener('click', e => { const x = EXAMPLES[e.target.dataset?.i]; if (!x) return; const pt = (a, m) => ({ la: a[0], lo: a[1], n: a[2], id: 't' + a[2], cat: 'place', stay: 60, ...m }); trip.pts = [pt(x[1], { id: 'start' }), ...x.slice(3).map(a => pt(a)), pt(x[2], { dest: true })]; if (!mids().length) trip.want = true; changed(true); });
 $('here').addEventListener('click', () => {
   if (!navigator.geolocation) return say("This browser can't share a location. Type a start instead.");
   $('here').disabled = true; $('here').textContent = 'Finding you…';
@@ -448,7 +497,9 @@ $('here').addEventListener('click', () => {
   }, e => { done(); say(e.code === 1 ? "Location is turned off for this app. Type a start, or allow location in your phone's settings." : "Couldn't find your location. Try again outside, or type a start."); }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 300000 });
 });
 $('stops').addEventListener('click', e => { const a = e.target.dataset.a, i = +e.target.closest('li')?.dataset.i; if (a === 'del') removeStop(trip.pts[i].id); if (a === 'up' && i > 1) { remember(); [trip.pts[i - 1], trip.pts[i]] = [trip.pts[i], trip.pts[i - 1]]; changed(); } });
-$('stops').addEventListener('change', e => { if (e.target.dataset.a === 'stay') { trip.pts[+e.target.closest('li').dataset.i].stay = +e.target.value; save(); } });
+$('stops').addEventListener('change', e => { if (e.target.dataset.a === 'stay') { trip.pts[+e.target.closest('li').dataset.i].stay = +e.target.value; save(); drawDetails(); } });
+$('again').addEventListener('click', () => { if (!direct().length) return; remember(); trip.no = [...(trip.no || []), ...mids().filter(p => p.auto).map(p => p.id)].slice(-60); trip.pts = trip.pts.filter(p => !p.auto || p.dest); if (mids().length) { trip.want = false; say('Your own stops stay. Remove them too if you want a fresh set of suggestions.'); } else trip.want = true; changed(); });
+$('clear').addEventListener('click', () => { remember(); trip.no = [...(trip.no || []), ...mids().filter(p => p.auto).map(p => p.id)].slice(-60); clearMids(); changed(); });
 $('tidy').addEventListener('click', shortest);
 $('undo').addEventListener('click', () => { const b = before.pop(); if (b) { Object.assign(trip, JSON.parse(b)); changed(); } });
 $('cats').addEventListener('click', e => { const c = e.target.closest('button')?.dataset.c; if (!c) return; setPref('cats', prefs.cats.includes(c) ? prefs.cats.filter(x => x !== c) : [...prefs.cats, c]); shown = 40; redraw(); $('cats').querySelector(`[data-c=${c}]`).focus(); });
