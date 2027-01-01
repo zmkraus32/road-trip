@@ -40,6 +40,6 @@ These are free, shared services for light use. They can be slow or down, and the
 - Museums, zoos and botanical gardens: OpenStreetMap contributors (ODbL), monthly. "Well-known" means the place has articles in at least three Wikipedia or sister-site editions, counted by Wikidata, or is in `icons.txt`.
 - Landmarks: National Historic Landmark names and locations from [Historypin/NPS-Historic-Landmarks](https://github.com/Historypin/NPS-Historic-Landmarks).
 - Towns: GeoNames (CC BY 4.0), by way of the all-the-cities npm package.
-- Map data © OpenStreetMap contributors (ODbL). Leaflet is BSD 2-Clause. Lettering is National Park (SIL Open Font License 1.1).
+- Map data © OpenStreetMap contributors (ODbL). Leaflet is BSD 2-Clause. Lettering is National Park and League Gothic (SIL Open Font License 1.1).
 
 Check hours, closures and stamp locations before you go. Not affiliated with the National Park Service or the Passport To Your National Parks program.

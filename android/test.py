@@ -46,7 +46,7 @@ check('app installs', 'Success' in adb('install', 'road-trip.apk')); adb('emu', 
 start(); check('planner opens', bool(find('^Destination$', 60))); time.sleep(5); shot('open')
 w = list(map(int, re.findall(r'\d+', adb('shell', 'wm', 'size'))))[-2:]
 adb('shell', 'input', 'swipe', str(w[0]//2), str(w[1]*8//10), str(w[0]//2), str(w[1]*5//10), '400'); time.sleep(2)
-check('example trip', tap('^Columbus to Acadia$')); check('route loads', listed('[0-9,]+ miles', 60)); time.sleep(6); check('suggests stops', listed('^Suggest different stops$', 20)); shot('route')
+check('example trip', tap('^Columbus to Acadia$')); check('route loads', listed('^ ?miles|[0-9,]+ miles', 60)); time.sleep(6); check('suggests stops', listed('^Suggest different stops$', 20)); shot('route')
 check('finds stops', tap('^Find$') and listed('places in driving order', 20)); time.sleep(2); shot('find')
 check('day plan', tap('^Days$') and listed('^Day 1', 20)); time.sleep(1); shot('days')
 check('stamp book', tap('^Stamps$') and listed('trails stamped', 20)); shot('stamps')
@@ -60,7 +60,7 @@ check('new trip', tap('^Start a new trip$')); tap('^Use my location$'); check('a
 for _ in range(6): adb('emu', 'geo', 'fix', '-80.23', '40.59'); time.sleep(3)
 check('location works', bool(find('^Near ', 60))); shot('located')
 adb('shell', 'am', 'force-stop', PKG); adb('shell', 'svc', 'wifi', 'disable'); adb('shell', 'svc', 'data', 'disable'); time.sleep(4)
-start(); check('opens with no signal', bool(find('^Destination$', 40))); check('saved trip opens with no signal', tap('^My trips$') and tap('^Columbus to Acadia') and listed('[0-9,]+ miles', 20)); time.sleep(3); shot('offline')
+start(); check('opens with no signal', bool(find('^Destination$', 40))); check('saved trip opens with no signal', tap('^My trips$') and tap('^Columbus to Acadia') and listed('^ ?miles|[0-9,]+ miles', 20)); time.sleep(3); shot('offline')
 adb('shell', 'svc', 'wifi', 'enable'); adb('shell', 'svc', 'data', 'enable')
 crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if PKG in l]; check('no crashes', not crash); print('\n'.join(crash[:20]))
 check('no freezes', f'ANR in {PKG}' not in adb('logcat', '-d'))

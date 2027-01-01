@@ -134,11 +134,11 @@ function dot(p) {
 function drawMap() {
   gLine.clearLayers(); gDots.clearLayers(); gPins.clearLayers();
   const line = shape();
-  if (line) { const ll = line.map(p => [p.la, p.lo]); L.polyline(ll, { color: '#fff', weight: 9, interactive: false }).addTo(gLine); L.polyline(ll, { color: '#00764e', weight: 5, interactive: false }).addTo(gLine); }
+  if (line) { const ll = line.map(p => [p.la, p.lo]); L.polyline(ll, { color: '#fff', weight: 9, interactive: false }).addTo(gLine); L.polyline(ll, { color: '#4a2a78', weight: 5, interactive: false }).addTo(gLine); }
   const list = view === 'book' || !line ? parks.filter(p => p.la) : found.filter(p => !inTrip(p));
   for (const p of list.slice().reverse()) gDots.addLayer(dot(p));
   for (const p of extraPlaces) if (!inTrip(p)) gDots.addLayer(dot(p));
-  trip.pts.forEach((p, i) => p && gPins.addLayer(L.marker([p.la, p.lo], { title: p.n, icon: L.divIcon({ className: 'pin', html: i ? (p.dest ? '★' : i) : 'A', iconSize: [28, 28] }) }).bindPopup(() => popup(p))));
+  trip.pts.forEach((p, i) => p && gPins.addLayer(L.marker([p.la, p.lo], { title: p.n, icon: L.divIcon({ className: 'pin', html: i ? (p.dest ? '★' : i) : 'A', iconSize: [30, 30] }) }).bindPopup(() => popup(p))));
 }
 const fit = () => { const l = shape(); if (l) map.fitBounds(L.latLngBounds(l.map(p => [p.la, p.lo])), { padding: [24, 24] }); };
 
@@ -340,7 +340,7 @@ const v = c => `style="--c:var(--${c})"`;
 function drawHead() {
   $('tripName').textContent = nameOf(trip);
   const l = trip.route?.legs;
-  if (l) { const st = trip.pts.filter((p, i) => i).filter(p => p.cat === 'stamp').length, n = trip.pts.length - 2; $('sum').textContent = `${mi(l.reduce((a, x) => a + x.m, 0))} miles, ${hm(l.reduce((a, x) => a + x.t, 0))} of driving${n > 0 ? `, ${n} stop${n > 1 ? 's' : ''}` : ''}${st ? `, ${st} park stamp${st > 1 ? 's' : ''}` : ''}`; }
+  if (l) { const st = trip.pts.filter((p, i) => i).filter(p => p.cat === 'stamp').length, n = trip.pts.length - 2; const fig = (x, t) => `<span><b>${x}</b> ${t}</span>`; $('sum').innerHTML = fig(mi(sums(l).m), 'miles') + fig(hm(sums(l).t), 'driving') + (n > 0 ? fig(n, n > 1 ? 'stops' : 'stop') : '') + (st ? fig(st, st > 1 ? 'stamps' : 'stamp') : ''); }
   else $('sum').textContent = trip.pts.length < 2 ? 'Where are you headed?' : 'Tap Route to work out the drive.';
 }
 function drawPlan() {
@@ -349,7 +349,7 @@ function drawPlan() {
   if (document.activeElement !== $('to')) $('to').value = dest?.n || '';
   $('round').checked = trip.round; $('try').hidden = trip.pts.length > 0; $('stopsBox').hidden = trip.pts.length < 2 || !dest; $('undo').hidden = !before.length; $('tidy').hidden = trip.pts.length < 4;
   const rows = trip.pts.map((p, i) => [p, i]).filter(([p, i]) => i && (!p.dest || trip.pts.length > 2 && trip.round)), extra = mids().length;
-  $('stops').innerHTML = rows.length ? rows.map(([p, i]) => `<li data-i="${i}"><span class="num" ${v(p.cat)}>${p.dest ? '★' : i}</span><div><b>${esc(p.n)}</b><small>${esc([p.auto && 'Suggested', p.cat === 'stamp' && 'Park stamp', [p.c, p.s].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</small></div>${p.dest ? '<span></span>' : `<button type="button" data-a="del" aria-label="Remove ${esc(p.n)}">Remove</button>`}<div class="stay"><label>Time there <select data-a="stay" aria-label="Time at ${esc(p.n)}">${[15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map(m => `<option value="${m}" ${m === p.stay ? 'selected' : ''}>${hm(m)}</option>`).join('')}</select></label>${i > 1 ? `<button type="button" data-a="up" aria-label="Move ${esc(p.n)} earlier">Move up</button>` : ''}</div></li>`).join('') : `<li style="display:block">${trip.want ? 'Looking for good stops…' : 'No stops. Tap Suggest stops, or pick your own on Find.'}</li>`;
+  $('stops').innerHTML = rows.length ? rows.map(([p, i]) => `<li data-i="${i}"><span class="num" ${v(p.cat)}>${p.dest ? '★' : i}</span><div><b>${esc(p.n)}</b><small>${esc([p.auto && 'Suggested', p.cat === 'stamp' && 'Park stamp', [p.c, p.s].filter(Boolean).join(', ')].filter(Boolean).join(', '))}</small></div>${p.dest ? '<span></span>' : `<button type="button" data-a="del" aria-label="Remove ${esc(p.n)}">Remove</button>`}<div class="stay"><label>Time there <select data-a="stay" aria-label="Time at ${esc(p.n)}">${[15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map(m => `<option value="${m}" ${m === p.stay ? 'selected' : ''}>${hm(m)}</option>`).join('')}</select></label>${i > 1 ? `<button type="button" data-a="up" aria-label="Move ${esc(p.n)} earlier">Move up</button>` : ''}</div></li>`).join('') : `<li style="display:block">${trip.want ? 'Looking for good stops…' : 'No stops. Tap Suggest stops, or pick your own on Find.'}</li>`;
   $('again').textContent = extra ? 'Suggest different stops' : 'Suggest stops'; $('clear').hidden = !extra;
   drawDetails();
 }
@@ -363,7 +363,7 @@ function drawDetails() {
 }
 function row(p) {
   const i = inTrip(p), o = open === p.id;
-  return `<li data-id="${esc(p.id)}"><div class="item"><span class="dot" ${v(p.cat)}></span><button type="button" class="name" data-a="open" aria-expanded="${o}">${esc(p.n)}<small>${esc([p.c, p.s].filter(Boolean).join(', '))} · mile ${mi(p.at)} · ${p.off < 1.5 ? 'right on the way' : `about ${mi(p.off)} miles off`}${p.cat === 'stamp' && stamps[p.code] ? ' · stamped' : ''}${p.best && p.best.n !== p.n ? `<span>Stamp at ${esc(p.best.n)}</span>` : ''}${alarm(p) ? `<b class="warn">${alarm(p)}</b>` : ''}</small></button><button type="button" data-a="add" class="${i ? '' : 'go'}" aria-label="${i ? 'Remove' : 'Add'} ${esc(p.n)}">${i ? 'Remove' : 'Add'}</button></div>${o ? `<div class="detail">${more(p)}${links(p)}</div>` : ''}</li>`;
+  return `<li data-id="${esc(p.id)}"><div class="item"><span class="dot" ${v(p.cat)}></span><button type="button" class="name" data-a="open" aria-expanded="${o}">${esc(p.n)}<small>${esc([p.c, p.s].filter(Boolean).join(', '))} at mile ${mi(p.at)}, ${p.off < 1.5 ? 'right on the way' : `about ${mi(p.off)} miles off`}${p.cat === 'stamp' && stamps[p.code] ? ', stamped' : ''}${p.best && p.best.n !== p.n ? `<span>Stamp at ${esc(p.best.n)}</span>` : ''}${alarm(p) ? `<b class="warn">${alarm(p)}</b>` : ''}</small></button><button type="button" data-a="add" class="${i ? '' : 'go'}" aria-label="${i ? 'Remove' : 'Add'} ${esc(p.n)}">${i ? 'Remove' : 'Add'}</button></div>${o ? `<div class="detail">${more(p)}${links(p)}</div>` : ''}</li>`;
 }
 function drawFind() {
   $('cats').innerHTML = Object.entries(CATS).map(([c, n]) => `<button type="button" data-c="${c}" ${v(c)} aria-pressed="${prefs.cats.includes(c)}">${n}${trip.route ? ' ' + (counts[c] || 0) : ''}</button>`).join('');

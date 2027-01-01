@@ -5,7 +5,7 @@
 <title>Road trip planner</title>
 <meta name="description" content="Plan a road trip with national park stamps, museums, landmarks and roadside stops along the way.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#00593b">
+<meta name="theme-color" content="#2a1a3e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -25,6 +25,14 @@
     <div class="sign">
       <button id="menuBtn" type="button" aria-expanded="false" aria-controls="menu">My trips</button>
       <h1 id="tripName">New trip</h1>
+      <svg class="scene" viewBox="0 0 430 104" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <circle cx="292" cy="62" r="38" fill="var(--sun)"/>
+        <path fill="var(--far)" d="M0 70h34l5-14h46l7 14h62l9-9h52l8 9h70l6-12h40l7 12h84v34H0z"/>
+        <path fill="var(--mid)" d="M-4 88l14-8 7-38 4-5h52l4 5 8 36 17 9zM318 89l17-9 6-44 3-4h20l3 5h12l4-4h16l4 5 8 42 23 9z"/>
+        <path fill="var(--shade)" d="M52 37h21l4 5 8 36 17 9H60l-3-22zM386 36l17-3 4 5 8 42 23 9h-45z"/>
+        <path fill="var(--mid)" d="M148 88l9-5 3-23h11l3 23 9 5z"/><path fill="var(--shade)" d="M167 60h4l3 23 9 5h-14z"/>
+        <path fill="#2a1a3e" d="M-10 90q110-10 225-4t225 1v20H-10z"/>
+      </svg>
       <p id="sum">Where are you headed?</p>
     </div>
     <section id="menu" hidden>
@@ -107,11 +115,11 @@
 
 <dialog id="viewer" aria-label="Photo"><img id="big" alt="Trip photo"><div class="row"><button type="button" data-a="close">Close</button><button type="button" data-a="gone">Delete photo</button></div></dialog>
 <nav id="tabs" aria-label="Sections">
-  <button type="button" data-v="plan" aria-current="true">Route</button>
-  <button type="button" data-v="find">Find</button>
-  <button type="button" data-v="days">Days</button>
-  <button type="button" data-v="log">Journal</button>
-  <button type="button" data-v="book">Stamps</button>
+  <button type="button" data-v="plan" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18.500" r="2.500"/><circle cx="18" cy="5.500" r="2.500"/><path d="M8.500 18.500H16a3.300 3.300 0 0 0 0-6.600H8a3.200 3.200 0 0 1 0-6.400h7.500"/></svg>Route</button>
+  <button type="button" data-v="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg>Find</button>
+  <button type="button" data-v="days"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 10h17M8 2.800V7M16 2.800V7"/></svg>Days</button>
+  <button type="button" data-v="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.500h12.500a1.500 1.500 0 0 1 1.500 1.500v14a1.500 1.500 0 0 1-1.500 1.500H5zM9 3.500v17M12.500 8.500h3M12.500 12h3"/></svg>Journal</button>
+  <button type="button" data-v="book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 13.500c.3-3-2-4.200-2-6.500a4.500 4.500 0 0 1 9 0c0 2.300-2.300 3.500-2 6.500h3a2 2 0 0 1 2 2v2h-15v-2a2 2 0 0 1 2-2zM5 21h14"/></svg>Stamps</button>
 </nav>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="app.js"></script>
